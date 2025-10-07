@@ -1,182 +1,147 @@
-# DayPlanner 
-A simple day planner. This implementation focuses on the core concept of organizing activities for a single day with both manual and AI-assisted scheduling.
+# Findful 
+Findful transforms your chaotic belongings list into an interactive visualization of your personal space that makes keeping track of your possessions intuitive and easy. 
 
-## Concept: DayPlanner
+## Concept: Item
 
-**Purpose**: Help you organize activities for a single day  
-**Principle**: You can add activities one at a time, assign them to times, and then observe the completed schedule
+[see original Item concept here](https://github.com/sleepyy-cat/61040-portfolio/blob/main/assignments/assignment2.md)
+
+### Augmented Item Concept
+
+**Concept**: Item [User]
+
+**Purpose**: Provide a comprehensive digital representation of users' individual belongings
+
+**Principle**: Users can create profiles for each of their owned items, with which they store information about the item such as descriptions of the item and categorization of its use(s). Item profiles can be looked up via manual or LLM-assisted search based on user input. 
 
 ### Core State
-- **Activities**: Set of activities with title, duration, and optional startTime
-- **Assignments**: Set of activity-to-time assignments
-- **Time System**: All times in half-hour slots starting at midnight (0 = 12:00 AM, 13 = 6:30 AM)
+- **Items**: Set of items with owner User, name String, description String (optional), and category String (optional)
 
 ### Core Actions
-- `addActivity(title: string, duration: number): Activity`
-- `removeActivity(activity: Activity)`
-- `assignActivity(activity: Activity, startTime: number)`
-- `unassignActivity(activity: Activity)`
-- `requestAssignmentsFromLLM()` - AI-assisted scheduling with hardwired preferences
+* createItem(user: User, name: String, description: String?, category: String?): (item: Item)
+  * **requires:** User exists
+  * **effects:** creates and returns new Item belonging to User with name String and optional description and/or category
+* deleteItem(item: Item)
+  * **requires:** Item exists
+  * **effects:** removes Item
+* updateItemDetails(item: Item, name: String?, description: String?, category: String?)
+  * **requires:** Item exists
+  * **effects:** updates Item's name, description, and/or category
+* lookupItem(input: String): (items: set of Items)
+  * **requires:** input is nonempty
+  * **effects:** if an Item with name exactly the same as input, return Item; else, query LLM for input and return all LLM matches
 
-## Prerequisites
+## User Interaction
 
-- **Node.js** (version 14 or higher)
-- **TypeScript** (will be installed automatically)
-- **Google Gemini API Key** (free at [Google AI Studio](https://makersuite.google.com/app/apikey))
+### Sketches
 
-## Quick Setup
+![UI with LLM Sketch](assignment3image.jpg)
 
-### 0. Clone the repo locally and navigate to it
-```cd intro-gemini-schedule```
+### User Journey
 
-### 1. Install Dependencies
-
-```bash
-npm install
-```
-
-### 2. Add Your API Key
-
-**Why use a template?** The `config.json` file contains your private API key and should never be committed to version control. The template approach lets you:
-- Keep the template file in git (safe to share)
-- Create your own `config.json` locally (keeps your API key private)
-- Easily set up the project on any machine
-
-**Step 1:** Copy the template file:
-```bash
-cp config.json.template config.json
-```
-
-**Step 2:** Edit `config.json` and add your API key:
-```json
-{
-  "apiKey": "YOUR_GEMINI_API_KEY_HERE"
-}
-```
-
-**To get your API key:**
-1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click "Create API Key"
-4. Copy the key and paste it into `config.json` (replacing `YOUR_GEMINI_API_KEY_HERE`)
-
-### 3. Run the Application
-
-**Run all test cases:**
-```bash
-npm start
-```
-
-**Run specific test cases:**
-```bash
-npm run manual    # Manual scheduling only
-npm run llm       # LLM-assisted scheduling only
-npm run mixed     # Mixed manual + LLM scheduling
-```
-
-## File Structure
-
-```
-dayplanner/
-├── package.json              # Dependencies and scripts
-├── tsconfig.json             # TypeScript configuration
-├── config.json               # Your Gemini API key
-├── dayplanner-types.ts       # Core type definitions
-├── dayplanner.ts             # DayPlanner class implementation
-├── dayplanner-llm.ts         # LLM integration
-├── dayplanner-tests.ts       # Test cases and examples
-├── dist/                     # Compiled JavaScript output
-└── README.md                 # This file
-```
+A user wants to look up all of their items related to the word "plushy" to organize their plushy collection. They look up the word "plushy" using the search bar on the home page. Since there are no items with name "plushy", the user gets taken to the LLM prompt page, where they query the LLM for all items related to "plushy". The LLM returns all of the user's items such as "bunny plushy", "cat plushy", and "turtle plushy" which the user is satisfied with, so the user clicks the green checkmark to indicate that their search is complete. If the user had queried "cat plushy" to begin with, then there would be no LLM prompt since there is an exact match to "bunny plushy". On the other hand, if the user had queried "mammal plushy" and the LLM had returned "turtle plushy" in the list, then the user would click the red redo button to return to the LLM prompt page, in order to refine their search results as desired. 
 
 ## Test Cases
 
-The application includes three comprehensive test cases:
+The application includes five comprehensive test cases (four of which use LLMs):
 
-### 1. Manual Scheduling
-Demonstrates adding activities and manually assigning them to time slots:
-
-```typescript
-const planner = new DayPlanner();
-const breakfast = planner.addActivity('Breakfast', 1); // 30 minutes
-planner.assignActivity(breakfast, 14); // 7:00 AM
-```
-
-### 2. LLM-Assisted Scheduling
-Shows AI-powered scheduling with hardwired preferences:
+### 1. Manual Item Lookup
+Demonstrates adding items and manually looking up the items:
 
 ```typescript
-const planner = new DayPlanner();
-planner.addActivity('Morning Jog', 2);
-planner.addActivity('Math Homework', 4);
-await llm.requestAssignmentsFromLLM(planner);
+const user_app = new App();
+const detergent = user_app.createItem('Hanna', 'detergent');
+const items = await user_app.lookupItem('detergent', llm);
 ```
 
-### 3. Mixed Scheduling
-Combines manual assignments with AI assistance for remaining activities.
+### 2. LLM Lookup: Clear-cut Items
+Shows AI-powered item lookup with item names containing keyword (but being more than keyword), when all incorrect items have no similarity to user input.
+
+The user prompt is a keyword (plushy), and all items that are expected to be returned contain the name "plushy". There are items that are not supposed to be returned, which have very different names. The LLM successfully picked out the 3 items that had names containing the word "plushy" and returned it, and ignored the irrelevant ones, thus passing the test case. 
+
+```typescript
+const user_app = new App();
+user_app.createItem('Hanna', 'cat plushy');
+user_app.createItem('Hanna', 'dog plushy');
+user_app.createItem('Hanna', 'pig plushy');
+user_app.createItem('Hanna', 'computer');
+user_app.createItem('Hanna', 'desk lamp');
+const result_items = await user_app.lookupItem('plushy', llm);
+```
+
+### 3. LLM Lookup: Mixed Items
+Shows AI-powered item lookup with items exactly matching keyword, when items that are only partial matches shouldn't be returned.
+
+The user prompt is a keyword phrase (mammal plushy), and some items match it exactly, while others don't (they also match "plushy" but not "mammal"). The LLM successfully picked out the 2 items that were mammal plushies and returned them, and ignored the plushies that were not of mammals, thus passing the test case. 
+
+```typescript
+const user_app = new App();
+const cat = user_app.createItem('Hanna', 'cat plushy');
+user_app.createItem('Hanna', 'spider plushy');
+const whale = user_app.createItem('Hanna', 'dog plushy');
+user_app.createItem('Hanna', 'snake plushy');
+const result_items = await user_app.lookupItem('mammal plushy', llm);
+```
+
+### 4. LLM Lookup: Typoed Items
+Demonstrates LLM item lookup with typoes in user input.
+
+The user prompt is a typoed word (electronics but typoed), and some items are electronics. The LLM successfully decoded the typo and identified the keyword as electronics, and correctly picked out the 2 items that were electronics and returned them, thus passing the test case. 
+
+```typescript
+const user_app = new App();
+const computer = user_app.createItem('Hanna', 'computer');
+user_app.createItem('Hanna', 'cat plushy');
+const phone = user_app.createItem('Hanna', 'phone');
+user_app.createItem('Hanna', 'hand sanitizer');
+user_app.createItem('Hanna', 'photo');
+const result_items = await user_app.lookupItem('ecletronisc', llm);
+```
+### 5. LLM Lookup: Fuzzy Keyword Searches
+Demonstrates LLM item lookup with items matching user input semantically but not exact wording.
+
+The user prompt is a word that is a synonym of some of the items (stuffed animal is similar to plushy and pillow) but not exactly. The LLM successfully picked out the 2 items that were synonyms of the user search and returned them, thus passing the test case. 
+
+```typescript
+const user_app = new App();
+const cat = user_app.createItem('Hanna', 'cat plushy');
+user_app.createItem('Hanna', 'lamp');
+const dog = user_app.createItem('Hanna', 'dog pillow');
+user_app.createItem('Hanna', 'snake cage');
+const result_items = await user_app.lookupItem('stuffed animal', llm);
+```
+
+### 6. General Review and Prompt Variants
+1. An issue I had with the prompt was that the LLM kept hallucinating items that didn't actually exist, even though I told the LLM to stick to the given items list. This happened with all of my test cases. So, I had to add the 
+``` typescript
+const itemsList = this.items.map(item => 
+`"${item.name}": {owner: "${item.owner}", name: "${item.name}", description: "${item.description || ''}", tags: [${(item.tags || []).map(tag => `"${tag}"`).join(', ')}]}`).join('\n');
+```
+part, along with several iterations of "If no matches are found, return an empty array - don't invent alternatives" and similar phrases. 
+
+2. An issue that I had with the prompt was that the LLM could not identify "ecletronisc" as electronics, which I realized using the typoes test case (4). So, I had to add the "Be flexible with typos, synonyms, and related terms" part to the prompt. 
+
+3. An issue that I had with the prompt was that the LLM didn't return all of the desired items. This happened with all of my test cases. So, I had to add the "Return ALL items that match the user input" part to the prompt. 
+  
+The LLM still failed with the mammal plushy prompt (test case 3) when I added whale and shark, since the LLM has trouble identifying whether whales and sharks are mammals. I would like to find ways to fix this without hardcoding the mammals part directly into the prompt (since that wouldn't be very modular). 
 
 ## Sample Output
 
 ```
-📅 Daily Schedule
-==================
-7:00 AM - Breakfast (30 min)
-8:00 AM - Morning Workout (1 hours)
-10:00 AM - Study Session (1.5 hours)
-1:00 PM - Lunch (30 min)
-3:00 PM - Team Meeting (1 hours)
-7:00 PM - Dinner (30 min)
-9:00 PM - Evening Reading (1 hours)
-
-📋 Unassigned Activities
-========================
-All activities are assigned!
+📅 Final results of LLM search:
+success!
+found item(s): [cat plushy, dog plushy, pig plushy]
 ```
 
-## Key Features
+## Potential Issues: Validators
 
-- **Simple State Management**: Activities and assignments stored in memory
-- **Flexible Time System**: Half-hour slots from midnight (0-47)
-- **Query-Based Display**: Schedule generated on-demand, not stored sorted
-- **AI Integration**: Hardwired preferences in LLM prompt (no external hints)
-- **Conflict Detection**: Prevents overlapping activities
-- **Clean Architecture**: First principles implementation with no legacy code
+### Items were Hallucinated
+- This happened at the beginning before I made change 1 (detailed in section 6 of the above part) to the prompt. The LLM returned some items which simply did not exist. Although this was mostly reliably fixed with the prompt change, it still can't be fully trusted because LLMs are not deterministic.
+- I added the "console.assert(item_exists, "hallucinated items");" line in the LLM output parser (and determined the item_exists parameter by using a for loop through all of the user's items to see if any of them match each of the LLM generated ones) to ensure that all of the items that the LLM generated actually existed in the user's inventory. 
 
-## LLM Preferences (Hardwired)
+### Items had Faulty Owners
+- This happened occasionally, where the LLM returned some items where the owners were left blank even though the inputted items had owners and the other fields (name, etc.) were correct. 
+- I added the check (starting from "if (typeof owner !== 'string' || owner.trim().length === 0)") to make sure that the owner had to be a nonempty string. I did something similar for the item names, but not for description and tags because those could be empty.
 
-The AI uses these built-in preferences:
-- Exercise activities: Morning (6:00 AM - 10:00 AM)
-- Study/Classes: Focused hours (9:00 AM - 5:00 PM)
-- Meals: Regular intervals (breakfast 7-9 AM, lunch 12-1 PM, dinner 6-8 PM)
-- Social/Relaxation: Evenings (6:00 PM - 10:00 PM)
-- Avoid: Demanding activities after 10:00 PM
-
-## Troubleshooting
-
-### "Could not load config.json"
-- Ensure `config.json` exists with your API key
-- Check JSON format is correct
-
-### "Error calling Gemini API"
-- Verify API key is correct
-- Check internet connection
-- Ensure API access is enabled in Google AI Studio
-
-### Build Issues
-- Use `npm run build` to compile TypeScript
-- Check that all dependencies are installed with `npm install`
-
-## Next Steps
-
-Try extending the DayPlanner:
-- Add weekly scheduling
-- Implement activity categories
-- Add location information
-- Create a web interface
-- Add conflict resolution strategies
-- Implement recurring activities
-
-## Resources
-
-- [Google Generative AI Documentation](https://ai.google.dev/docs)
-- [TypeScript Documentation](https://www.typescriptlang.org/docs/)
+### JSON was Malformed
+- This happened occasionally, where the LLM returned an incorrectly-formatted JSON, which led to incorrect parsing and results.
+- I added the "if (!response.items || !Array.isArray(response.items))" check to make sure that the items field returned by the LLM is a correctly formatted JSON file.  
