@@ -45,7 +45,9 @@ A user wants to look up all of their items related to the word "plushy" to organ
 The application includes five comprehensive test cases (four of which use LLMs):
 
 ### 1. Manual Item Lookup
-Demonstrates adding items and manually looking up the items:
+Demonstrates successfully looking up an item if the query is an exact match.
+
+The user prompt is a name of an item that exists (by that exact name) in the user's inventory. The LLM is not called, and the code correctly finds and returns the item via manual search, thus passing the test case. 
 
 ```typescript
 const user_app = new App();

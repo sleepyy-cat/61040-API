@@ -23,13 +23,13 @@ function loadConfig(): Config {
 }
 
 /**
- * Test case 1: Manual item lookup (if item exists)
+ * Test case 1: Manual item lookup
  * Demonstrates successfully looking up an item if the query is an exact match
  */
 export async function testManualItemSearch(): Promise<void> {
     const config = loadConfig();
     const llm = new GeminiLLM(config);
-    console.log('\n🧪 TEST CASE 1: Manual Item Search');
+    console.log('\n🧪 TEST CASE 1: Manual item lookup');
     console.log('==================================');
     
     const user_app = new App();
